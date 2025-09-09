@@ -33,8 +33,21 @@
       ];
     };
 
-    shellPackages = with pkgs; [
+    wasm-server-runner = pkgs.rustPlatform.buildRustPackage rec {
+      pname = "wasm-server-runner";
+      version = "0.4.0";
+
+      src = pkgs.fetchCrate {
+        inherit pname version;
+        hash = "sha256-u0464kCAqXEG5BuBgw20L5HF1Y6Rpba4OehkQ2vzUT0=";
+      };
+
+      cargoHash = "sha256-+lWrW4cx888kCvJSWeWgl40KM2ZBjZJ843jtqkNHjaY=";
+    };
+
+    shellPackages = [
       # mold
+      wasm-server-runner
     ];
 
     localFlags = lib.concatStringsSep " " [
@@ -68,6 +81,8 @@
       cargo-xwin
       rust-toolchain
       pkg-config
+      # WASM tools
+      wasm-bindgen-cli
       # Headers for x86_64-unknown-linux-gnu.
       alsa-lib.dev
       libxkbcommon.dev
@@ -181,10 +196,28 @@
       RUSTFLAGS=$RUSTFLAGS exec ${rust-toolchain}/bin/cargo "$@"
     '';
   in {
+    packages.${system}.wasm-server-runner = wasm-server-runner;
+    
     devShells.${system}.default = pkgs.mkShell {
       name = "bevy-flake";
       packages = shellPackages;
       nativeBuildInputs = compileTimePackages;
+      
+      shellHook = ''
+        echo "🦀 Bevy Development Environment"
+        echo "=============================="
+        echo ""
+        echo "Available commands:"
+        echo "  cargo run                    - Run native version"
+        echo "  cargo run --target wasm32... - Run WASM version (may have version conflicts)"
+        echo "  ./build_wasm.sh              - Build WASM with manual approach"
+        echo ""
+        echo "For WASM development:"
+        echo "  1. ./build_wasm.sh"
+        echo "  2. cd pkg && python -m http.server 8000"
+        echo "  3. Open http://localhost:8000"
+        echo ""
+      '';
     };
   };
 }
