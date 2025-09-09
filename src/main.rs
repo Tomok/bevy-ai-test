@@ -1,40 +1,49 @@
 use bevy::prelude::*;
+use bevy::render::mesh::{Indices, PrimitiveTopology};
+use bevy::sprite::ColorMaterial;
 
-fn hello_world() {
-    println!("hello world!");
-}
+fn setup(
+    mut commands: Commands,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<ColorMaterial>>,
+) {
+    commands.spawn(Camera2d);
 
-#[derive(Component)]
-struct Person;
+    let mut mesh = Mesh::new(PrimitiveTopology::TriangleList, bevy::render::render_asset::RenderAssetUsages::RENDER_WORLD);
+    
+    // Triangle vertices (positions)
+    mesh.insert_attribute(
+        Mesh::ATTRIBUTE_POSITION,
+        vec![
+            [0.0, 0.5, 0.0],   // Top vertex
+            [-0.5, -0.5, 0.0], // Bottom left vertex
+            [0.5, -0.5, 0.0],  // Bottom right vertex
+        ],
+    );
 
-#[derive(Component)]
-struct Name(String);
+    // Vertex colors: red, green, blue
+    mesh.insert_attribute(
+        Mesh::ATTRIBUTE_COLOR,
+        vec![
+            [1.0, 0.0, 0.0, 1.0], // Red
+            [0.0, 1.0, 0.0, 1.0], // Green  
+            [0.0, 0.0, 1.0, 1.0], // Blue
+        ],
+    );
 
-fn add_people(mut commands: Commands) {
-    commands.spawn((Person, Name("Elaina Proctor".to_string())));
-    commands.spawn((Person, Name("Renzo Hume".to_string())));
-    commands.spawn((Person, Name("Zayna Nieves".to_string())));
-}
+    // Triangle indices
+    mesh.insert_indices(Indices::U32(vec![0, 1, 2]));
 
-fn greet_people(query: Query<&Name, With<Person>>) {
-    for name in &query {
-        println!("hello {}!", name.0);
-    }
-}
-
-fn update_people(mut query: Query<&mut Name, With<Person>>) {
-    for mut name in &mut query {
-        if name.0 == "Elaina Proctor" {
-            name.0 = "Elaina Hume".to_string();
-            break; // We don't need to change any other names.
-        }
-    }
+    commands.spawn((
+        Mesh2d(meshes.add(mesh)),
+        MeshMaterial2d(materials.add(ColorMaterial::default())),
+        Transform::from_scale(Vec3::splat(200.0)), // Scale up the triangle to make it visible
+    ));
 }
 
 fn main() {
     App::new()
         .add_plugins(DefaultPlugins)
-        .add_systems(Startup, add_people)
-        .add_systems(Update, (hello_world, (update_people, greet_people).chain()))
+        .add_systems(Startup, setup)
         .run();
 }
