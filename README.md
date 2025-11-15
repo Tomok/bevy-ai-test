@@ -2,6 +2,10 @@
 
 A simple Bevy project with WebAssembly support.
 
+## Live Demo
+
+Try it out: [https://tomok.github.io/bevy-ai-test/](https://tomok.github.io/bevy-ai-test/)
+
 ## Development Setup
 
 This project uses Nix for development environment management.
